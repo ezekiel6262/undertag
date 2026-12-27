@@ -115,6 +115,11 @@ def made_ranges(text):
     if not out:
         for m in _IN.finditer(text):
             lo, hi = _parse(m[1], False), _parse(m[1], True)
+            tail = text[m.end():m.end() + 30]
+            if re.match(r"\s*,?\s*(?:or|and)\s+(?:earlier|before|prior)", tail, re.I):
+                lo = date.min
+            elif re.match(r"\s*,?\s*(?:or|and)\s+(?:later|after|newer)", tail, re.I):
+                hi = date.max
             if lo and hi:
                 out.append((lo, hi))
     return out

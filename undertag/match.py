@@ -138,9 +138,9 @@ class Matcher:
         return len(q) >= 5 and q in self.sq[i]
 
     def _owns(self, i, brand):
-        """The brand is in the title, product names or firm names, not just mentioned in passing."""
+        """The brand is in the title, names or opening lines, not just mentioned in passing."""
         r = self.recalls[i]
-        text = " ".join([r["title"], *r["products"], *r["firms"]])
+        text = " ".join([r["title"], *r["products"], *r["firms"], r["description"][:250]])
         bt = terms(brand)
         return bool(bt) and set(bt) <= set(terms(text)) or len(squash(brand)) >= 5 and squash(brand) in squash(text)
 

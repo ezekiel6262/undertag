@@ -1,0 +1,37 @@
+- recalled -> needs_check #1911 {'brand': 'Marin', 'product': 'kids bike', 'model': 'MBX 50', 'serial': 'HA14980123456'}
+    possible needs=['serial'] ['Brand Marin appears in the recall', 'Model MBX 50 is listed'] | first: 1911 ['serial']
+- partial -> no_recall_found #9331 {'brand': 'Loulou Lollipop', 'product': 'baby sleeper onesie'}
+    target recall not considered
+- partial -> no_recall_found #9183 {'brand': 'Star Art in Linen', 'product': 'kids bathrobe'}
+    target recall not considered
+- clear -> needs_check #3073 {'brand': 'Lands End', 'product': 'toddler snow jacket', 'model': '51230'}
+    possible needs=['look'] ['Brand Lands End appears in the recall'] | first: 3073 ['look']
+- recalled -> do_not_sell (other recall) #1893 {'brand': 'IKEA', 'product': 'VYSSA crib mattress', 'made': '2013-10'}
+    excluded needs=[] ['Brand IKEA appears in the recall', 'Made 2013-10, outside the recalled period'] | first: 6503 []
+- clear -> do_not_sell #1893 {'brand': 'IKEA', 'product': 'VYSSA crib mattress', 'made': '2016-02'}
+    excluded needs=[] ['Brand IKEA appears in the recall', 'Made 2016-02, outside the recalled period'] | first: 6503 []
+- partial -> do_not_sell #219 {'brand': 'Roller Rabbit', 'product': 'kids pajama shorts set'}
+    match needs=[] ['Brand Roller Rabbit appears in the recall', 'Product name matches the recall'] | first: 219 []
+- partial -> do_not_sell #3661 {'brand': 'Payless', 'product': 'toddler clogs'}
+    match needs=[] ['Brand Payless appears in the recall', 'Product name matches the recall'] | first: 3661 []
+- recalled -> needs_check #1423 {'brand': 'Baby Einstein', 'product': 'activity jumper', 'model': '90564'}
+    possible needs=['made', 'lot'] ['Brand Baby Einstein appears in the recall', 'Model 90564 is listed'] | first: 1423 ['made', 'lot']
+- partial -> do_not_sell #5049 {'brand': 'Axiom', 'product': 'kids sunglasses'}
+    match needs=[] ['Brand Axiom appears in the recall', 'Product name matches the recall'] | first: 5049 []
+- clear -> needs_check #6383 {'brand': "Baby's Dream", 'product': 'crib', 'made': '2018-05'}
+    excluded needs=['model'] ["Brand Baby's Dream appears in the recall", 'Made 2018-05, outside the recalled period'] | first: 6124 ['look']
+
+Undertag: best answer 32/42 | missed recalls 2/32 | wrongly blocked 1/10
+  recalled  {'do_not_sell': 14, 'needs_check': 2}
+  partial   {'needs_check': 11, 'no_recall_found': 2, 'do_not_sell': 3}
+  clear     {'no_recall_found': 7, 'needs_check': 2, 'do_not_sell': 1}
+
+Keyword lookup (brand + product): best answer 10/42 | missed recalls 20/32 | wrongly blocked 6/10
+  recalled  {'no_recall_found': 10, 'do_not_sell': 6}
+  partial   {'no_recall_found': 10, 'do_not_sell': 6}
+  clear     {'no_recall_found': 4, 'do_not_sell': 6}
+
+Keyword lookup (brand + product + model): best answer 10/42 | missed recalls 24/32 | wrongly blocked 2/10
+  recalled  {'no_recall_found': 14, 'do_not_sell': 2}
+  partial   {'no_recall_found': 10, 'do_not_sell': 6}
+  clear     {'no_recall_found': 8, 'do_not_sell': 2}

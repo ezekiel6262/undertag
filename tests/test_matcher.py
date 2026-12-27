@@ -74,6 +74,9 @@ class Parsing(unittest.TestCase):
     def test_partial_lists_stay_open(self):
         self.assertFalse(conditions("Model numbers beginning with 12A45 are included.")["models_closed"])
 
+    def test_or_earlier(self):
+        self.assertEqual(conditions("Units were manufactured on May 4, 2014 or earlier.")["made"], [("0001-01-01", "2014-05-04")])
+
     def test_ranges(self):
         self.assertTrue(in_range("004512", "000000", "012893"))
         self.assertIsNone(in_range("45", "000000", "012893"))
