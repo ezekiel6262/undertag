@@ -1,0 +1,49 @@
+- partial -> no_recall_found #10593 {'brand': 'Lola + The Boys', 'product': 'hoodie'}
+    target recall not considered
+- clear -> needs_check #8227 {'brand': 'Skip Hop', 'product': 'high chair', 'model': '303100', 'lot': 'HH5/2019'}
+    excluded needs=[] ['Brand Skip Hop appears in the recall', 'Model 303100 is not among the listed models: 304200, 304200CN'] | first: 8465 ['lot']
+- recalled -> no_recall_found #1869 {'brand': 'Leatherman', 'product': 'Leap multitool'}
+    target recall not considered
+- clear -> needs_check #1869 {'brand': 'Leatherman', 'product': 'Wave multi-tool'}
+    possible needs=['look'] ['Brand Leatherman appears in the recall'] | first: 10366 ['look']
+- partial -> do_not_sell #2665 {'brand': "Kohl's", 'product': 'stuffed frog'}
+    match needs=[] ["Brand Kohl's appears in the recall", 'Product name matches the recall'] | first: 2665 []
+- partial -> do_not_sell #9779 {'brand': 'KPH', 'product': 'stainless steel kids cup'}
+    match needs=[] ['Brand KPH appears in the recall', 'Product name matches the recall'] | first: 9779 []
+- recalled -> needs_check #9793 {'brand': 'Moonsea', 'product': 'pack n play mattress', 'lot': '10.03.2023'}
+    possible needs=['lot'] ['Brand Moonsea appears in the recall'] | first: 9793 ['lot']
+- clear -> needs_check #9793 {'brand': 'Moonsea', 'product': 'pack n play mattress', 'lot': '10.03.2024', 'made': '2024-03-10'}
+    possible needs=['lot'] ['Brand Moonsea appears in the recall'] | first: 9793 ['lot']
+- clear -> needs_check #8013 {'brand': 'Janod', 'product': 'toy kitchen trolley', 'model': 'J06571'}
+    excluded needs=[] ['Brand Janod appears in the recall', 'Model J06571 is not among the listed models: J06493, J06505, J06544, J06523'] | first: 9139 ['lot']
+- partial -> no_recall_found #5333 {'brand': 'Speedy', 'product': 'kids zip hoodie'}
+    target recall not considered
+- clear -> needs_check #4073 {'brand': 'Fisher-Price', 'product': 'Laugh & Learn play kitchen', 'model': 'DYM98'}
+    excluded needs=[] ['Brand Fisher-Price appears in the recall', 'Model DYM98 is not among the listed models: L5067'] | first: 8532 ['look']
+- partial -> do_not_sell #5137 {'brand': 'Hill', 'product': 'kids hooded sweatshirt'}
+    match needs=[] ['Brand Hill appears in the recall', 'Product name matches the recall'] | first: 5137 []
+- recalled -> no_recall_found #4259 {'brand': 'Tek Nek', 'product': 'rocking pony', 'made': '2007-10'}
+    target recall not considered
+- clear -> needs_check #4259 {'brand': 'Tek Nek', 'product': 'ride on rocker', 'made': '2010-04'}
+    possible needs=['lot'] ['Brand Tek Nek appears in the recall'] | first: 4259 ['lot']
+- partial -> no_recall_found #3447 {'brand': 'True Religion', 'product': 'kids hoodie'}
+    target recall not considered
+- recalled -> do_not_sell (other recall) #9207 {'brand': 'EGL', 'product': 'youth ATV', 'model': 'MADIX 125'}
+    excluded needs=[] ['Brand EGL appears in the recall', 'Model MADIX 125 is not among the listed models: 125, D110'] | first: 9151 []
+- partial -> do_not_sell #1587 {'brand': 'Edoche', 'product': 'kids fork and spoon'}
+    match needs=[] ['Brand Edoche appears in the recall', 'Product name matches the recall'] | first: 1587 []
+
+Undertag: best answer 42/58 | missed recalls 5/42 | wrongly blocked 0/16
+  recalled  {'do_not_sell': 19, 'no_recall_found': 2, 'needs_check': 1}
+  partial   {'needs_check': 13, 'no_recall_found': 3, 'do_not_sell': 4}
+  clear     {'no_recall_found': 10, 'needs_check': 6}
+
+Keyword lookup (brand + product): best answer 23/58 | missed recalls 17/42 | wrongly blocked 9/16
+  recalled  {'do_not_sell': 16, 'no_recall_found': 6}
+  partial   {'no_recall_found': 11, 'do_not_sell': 9}
+  clear     {'do_not_sell': 9, 'no_recall_found': 7}
+
+Keyword lookup (brand + product + model): best answer 21/58 | missed recalls 27/42 | wrongly blocked 2/16
+  recalled  {'no_recall_found': 15, 'do_not_sell': 7}
+  partial   {'no_recall_found': 12, 'do_not_sell': 8}
+  clear     {'no_recall_found': 14, 'do_not_sell': 2}

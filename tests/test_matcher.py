@@ -49,6 +49,12 @@ class Verdicts(unittest.TestCase):
     def test_unreadable_scope_is_not_cleared(self):
         self.assertEqual(self.check("needs_check", brand="Coo", product="rattle").ask_for, "lot")
 
+    def test_unfamiliar_product_word_is_not_cleared(self):
+        self.check("needs_check", brand="Bolt", product="lorry")
+
+    def test_different_known_type_is_cleared(self):
+        self.check("no_recall_found", brand="Acme", product="stroller")
+
     def test_barcode(self):
         self.check("do_not_sell", upc="0012345678905")
 

@@ -137,6 +137,13 @@ class Matcher:
         q = squash(brand)
         return len(q) >= 5 and q in self.sq[i]
 
+    def _owns(self, i, brand):
+        """The brand is in the title, product names or firm names, not just mentioned in passing."""
+        r = self.recalls[i]
+        text = " ".join([r["title"], *r["products"], *r["firms"]])
+        bt = terms(brand)
+        return bool(bt) and set(bt) <= set(terms(text)) or len(squash(brand)) >= 5 and squash(brand) in squash(text)
+
     def _candidates(self, item):
         ids = dict(self.search(f"{item.brand} {item.product} {item.model}"))
         if item.brand:
@@ -152,7 +159,7 @@ class Matcher:
                         ids.setdefault(i, 0.0)
         return ids
 
-    def _judge(self, i, item, score):
+    def _judge(self, i, item, score, loose=False):
         r, c = self.recalls[i], self.cond[i]
         f = Finding(r, "possible", score)
         if item.upc and i in self.upcs.get(norm_code(item.upc).lstrip("0"), ()):
@@ -166,15 +173,22 @@ class Matcher:
         brand = self._has_brand(i, item.brand) if item.brand else None
         code = norm_code(item.model)
         code_hit = len(code) >= 2 and code in c["codes"]
+        parts = terms(item.model)     # "MADIX 125": a name plus a listed number
+        if not code_hit and len(parts) > 1 and all(p in self.body[i] for p in parts):
+            code_hit = any(p.upper() in c["codes"] for p in parts)
 
         if brand is False and not (code_hit and len(code) >= 5 and same_type):
             return None
         if brand is None and not (code_hit and len(code) >= 4):
             return None
-        if item.product and not same_type and not (code_hit and len(code) >= 5):
-            return None
-        if item.product and not head_type and not code_hit:
-            return None
+        if item.product and not (same_type and head_type) and not (code_hit and (same_type or len(code) >= 5)):
+            # Shops and recall notices name things differently ("hoodie" / "sweatshirt"). Unless both
+            # name a known and different kind of item, keep the recall as something to look at.
+            known = {g.split()[0] for g in TYPE_GROUPS}
+            owner = brand and self._owns(i, item.brand)
+            if not loose or not owner or (types and self.head[i] & known):
+                return None
+            f.needs.append("look")
         if brand:
             f.reasons.append(f"Brand {item.brand} appears in the recall")
 
@@ -272,7 +286,10 @@ class Matcher:
     def check(self, item):
         if not item.product and not item.upc:
             return Result("needs_check", [], ASK["product"], "product")
-        found = [f for i, s in self._candidates(item).items() if (f := self._judge(i, item, s))]
+        ids = self._candidates(item)
+        found = [f for i, s in ids.items() if (f := self._judge(i, item, s))]
+        if not found and item.brand:
+            found = [f for i, s in ids.items() if (f := self._judge(i, item, s, loose=True))]
         if item.upc:
             seen = {f.recall["id"] for f in found}
             for i in self.upcs.get(norm_code(item.upc).lstrip("0"), ()):

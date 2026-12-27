@@ -32,6 +32,7 @@ TYPE_GROUPS = [
     "pajama pajamas pyjamas sleepwear nightgown nightgowns robe robes",
     "atv atvs",
     "truck trucks car cars vehicle vehicles",
+    "hoodie hoodies sweatshirt sweatshirts",
     "stool stools",
     "chair chairs seat seats",
     "rail rails",
