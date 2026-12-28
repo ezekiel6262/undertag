@@ -1,5 +1,8 @@
+import gzip
+import json
 import unittest
 
+from undertag import data, match
 from undertag.extract import conditions, in_range
 from undertag.match import Item, Matcher
 from undertag.text import ocr_code, within_one_edit
@@ -67,6 +70,13 @@ class Verdicts(unittest.TestCase):
 
     def test_no_brand_is_not_cleared(self):
         self.assertEqual(self.check("needs_check", product="crib").ask_for, "brand")
+
+
+class Shipped(unittest.TestCase):
+    def test_prepared_index_is_current(self):
+        """If this fails, run any check once and commit data/conditions.json.gz."""
+        with gzip.open(match.CACHE, "rt") as f:
+            self.assertEqual(json.load(f)["stamp"], match._stamp(data.load()))
 
 
 class Parsing(unittest.TestCase):

@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "",
+  "installCommand": "",
+  "outputDirectory": "web",
+  "functions": {
+    "api/check.py": { "maxDuration": 30, "includeFiles": "data/*.json.gz" },
+    "api/read.py": { "maxDuration": 40, "excludeFiles": "data/**" }
+  }
+}

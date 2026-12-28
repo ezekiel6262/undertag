@@ -52,6 +52,10 @@ def allow(who, now=None):
 
 
 class Handler(BaseHTTPRequestHandler):
+    def _visitor(self):
+        # Only Vercel's own proxy is trusted to say who the visitor is.
+        return (os.environ.get("VERCEL") and self.headers.get("x-real-ip")) or self.client_address[0]
+
     def _send(self, code, body, kind="application/json"):
         out = body if isinstance(body, bytes) else json.dumps(body).encode()
         self.send_response(code)
@@ -88,7 +92,7 @@ class Handler(BaseHTTPRequestHandler):
             image = body.get("image")
             if not isinstance(image, str) or not re.match(r"data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+\Z", image):
                 return self._send(400, {"error": "Use a JPEG, PNG or WebP photo."})
-            if not allow(self.client_address[0]):
+            if not allow(self._visitor()):
                 return self._send(429, {"error": "Too many photos this hour. Type the details in instead."})
             try:
                 return self._send(200, reader.read(image))

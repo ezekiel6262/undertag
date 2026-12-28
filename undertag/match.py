@@ -5,6 +5,7 @@ Verdicts
   needs_check      a recall may apply; `question` asks for the deciding evidence
   no_recall_found  no candidate survives. This is not a statement of safety.
 """
+import gzip
 import hashlib
 import json
 import math
@@ -13,7 +14,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 
-from . import extract
+from . import extract, text
 from .extract import conditions, in_range, where_hint
 from .text import TYPE_GROUPS, norm_code, ocr_code, squash, stem, terms, within_one_edit
 
@@ -77,17 +78,29 @@ ASK = {
 }
 
 
+CACHE = Path(__file__).resolve().parent.parent / "data" / "conditions.json.gz"
+
+
+def _stamp(recalls):
+    """Changes whenever the data or the parsing code does, so a stale cache is never used."""
+    h = hashlib.sha256(json.dumps(recalls, sort_keys=True).encode())
+    for source in (extract.__file__, text.__file__):
+        h.update(Path(source).read_bytes())
+    return h.hexdigest()
+
+
 def _conditions(recalls):
-    """Parsed conditions, cached on disk and keyed by the data and the parser's own source."""
-    h = hashlib.sha256(Path(extract.__file__).read_bytes())
-    h.update(json.dumps(recalls, sort_keys=True).encode())
-    path = Path(__file__).resolve().parent.parent / "data" / f".conditions-{h.hexdigest()[:16]}.json"
-    if path.exists():
-        return json.loads(path.read_text())
+    big = len(recalls) > 1000
+    if big and CACHE.exists():
+        with gzip.open(CACHE, "rt", encoding="utf-8") as f:
+            saved = json.load(f)
+        if saved["stamp"] == _stamp(recalls):
+            return saved["conditions"]
     out = [conditions(r["title"] + ". " + "; ".join(r["products"]) + ". " + r["description"]) for r in recalls]
-    if len(recalls) > 1000:
+    if big:
         try:
-            path.write_text(json.dumps(out))
+            with gzip.GzipFile(CACHE, "wb", mtime=0) as f:
+                f.write(json.dumps({"stamp": _stamp(recalls), "conditions": out}).encode())
         except OSError:
             pass                  # read-only deployment: just slower
     return out
@@ -100,13 +113,13 @@ class Matcher:
         self.post, self.codes, self.upcs = defaultdict(list), defaultdict(set), defaultdict(set)
         conds = _conditions(recalls)
         for i, r in enumerate(recalls):
-            text = r["title"] + ". " + "; ".join(r["products"]) + ". " + r["description"]
+            words = r["title"] + ". " + "; ".join(r["products"]) + ". " + r["description"]
             c = conds[i]
             self.cond.append(c)
             self.head.append(set(terms(r["title"] + " " + " ".join(r["products"]))))
-            body = Counter(terms(text + " " + " ".join(r["firms"])))
+            body = Counter(terms(words + " " + " ".join(r["firms"])))
             self.body.append(body)
-            self.sq.append(squash(text + " " + " ".join(r["firms"])))
+            self.sq.append(squash(words + " " + " ".join(r["firms"])))
             for t, n in body.items():
                 self.post[t].append((i, n))
             for k in c["codes"]:
