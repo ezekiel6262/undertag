@@ -1,0 +1,113 @@
+"""Small web server: the page, POST /api/read (photo) and POST /api/check (details)."""
+import json
+import os
+import re
+import time
+from collections import defaultdict, deque
+from functools import lru_cache
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+from . import data, reader
+from .match import Item, Matcher
+
+PAGE = Path(__file__).resolve().parent.parent / "web" / "index.html"
+MAX_BODY = 4_000_000
+READS_PER_HOUR = int(os.environ.get("READS_PER_HOUR", "40"))
+_reads = defaultdict(deque)
+
+
+@lru_cache(1)
+def matcher():
+    return Matcher(data.load())
+
+
+def _finding(f):
+    r = f.recall
+    return {"id": r["id"], "title": r["title"], "date": r["date"], "url": r["url"], "image": r["image"], "state": f.state,
+            "reasons": f.reasons, "needs": f.needs, "description": r["description"][:600],
+            "hazard": (r["hazards"] or [""])[0][:400], "remedy": (r["remedies"] or [""])[0][:500]}
+
+
+def check(body):
+    item = {f: v.strip()[:80] for f in reader.FIELDS if isinstance(v := (body.get("item") or {}).get(f, ""), str)}
+    ids = lambda k: {i for i in body.get(k) or [] if isinstance(i, int)}
+    r = matcher().check(Item(**item), confirmed=ids("confirmed"), dismissed=ids("dismissed"))
+    return {"verdict": r.verdict, "question": r.question, "askFor": r.ask_for,
+            "findings": [_finding(f) for f in r.findings[:5]], "more": max(0, len(r.findings) - 5),
+            "excluded": [_finding(f) for f in r.excluded[:3]], "excludedCount": len(r.excluded),
+            "recalls": len(matcher().recalls), "latest": max(x["date"] for x in matcher().recalls)}
+
+
+def allow(who, now=None):
+    """Photo reads cost money, so cap them per address."""
+    now = now or time.time()
+    q = _reads[who]
+    while q and q[0] < now - 3600:
+        q.popleft()
+    if len(q) >= READS_PER_HOUR:
+        return False
+    q.append(now)
+    return True
+
+
+class Handler(BaseHTTPRequestHandler):
+    def _send(self, code, body, kind="application/json"):
+        out = body if isinstance(body, bytes) else json.dumps(body).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", kind + "; charset=utf-8")
+        self.send_header("Content-Length", str(len(out)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.end_headers()
+        self.wfile.write(out)
+
+    def do_GET(self):
+        if self.path.split("?")[0] == "/":
+            return self._send(200, PAGE.read_bytes(), "text/html")
+        self._send(404, {"error": "Not found"})
+
+    def do_POST(self):
+        try:
+            size = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            size = 0
+        if not 0 < size <= MAX_BODY:
+            self.close_connection = True
+            return self._send(413, {"error": "That photo is too large."})
+        try:
+            body = json.loads(self.rfile.read(size))
+            if not isinstance(body, dict) or not isinstance(body.get("item") or {}, dict):
+                raise ValueError
+        except ValueError:
+            return self._send(400, {"error": "That request could not be read."})
+        if self.path == "/api/check":
+            return self._send(200, check(body))
+        if self.path == "/api/read":
+            image = body.get("image")
+            if not isinstance(image, str) or not re.match(r"data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+\Z", image):
+                return self._send(400, {"error": "Use a JPEG, PNG or WebP photo."})
+            if not allow(self.client_address[0]):
+                return self._send(429, {"error": "Too many photos this hour. Type the details in instead."})
+            try:
+                return self._send(200, reader.read(image))
+            except reader.ReadError as e:
+                return self._send(502, {"error": str(e)})
+        self._send(404, {"error": "Not found"})
+
+    def log_message(self, fmt, *args):
+        pass                      # no addresses or item details in logs
+
+
+def main():
+    port = int(os.environ.get("PORT", "8000"))
+    host = os.environ.get("HOST", "127.0.0.1")
+    print("Loading recalls...")
+    matcher()
+    print(f"Undertag is at http://{host}:{port}", flush=True)
+    ThreadingHTTPServer((host, port), Handler).serve_forever()
+
+
+if __name__ == "__main__":
+    main()

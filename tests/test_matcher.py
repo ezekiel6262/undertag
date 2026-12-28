@@ -55,6 +55,9 @@ class Verdicts(unittest.TestCase):
     def test_different_known_type_is_cleared(self):
         self.check("no_recall_found", brand="Acme", product="stroller")
 
+    def test_car_seats_are_not_cleared(self):
+        self.assertEqual(self.check("needs_check", brand="Acme", product="infant car seat").ask_for, "scope")
+
     def test_barcode(self):
         self.check("do_not_sell", upc="0012345678905")
 

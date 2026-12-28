@@ -72,6 +72,7 @@ ASK = {
     "made": "Photograph the label that shows when it was made.",
     "lot": "Photograph the lot, batch or date code.",
     "serial": "Photograph the serial number.",
+    "scope": "Child car seats are recalled by a different agency. Check nhtsa.gov/recalls.",
     "look": "Compare the item with the recall notice's picture and description.",
 }
 
@@ -283,7 +284,8 @@ class Matcher:
                 return True
         return False
 
-    def check(self, item):
+    def check(self, item, confirmed=(), dismissed=()):
+        """`confirmed` / `dismissed`: recall ids the person compared by eye with the recall notice."""
         if not item.product and not item.upc:
             return Result("needs_check", [], ASK["product"], "product")
         ids = self._candidates(item)
@@ -295,6 +297,17 @@ class Matcher:
             for i in self.upcs.get(norm_code(item.upc).lstrip("0"), ()):
                 if self.recalls[i]["id"] not in seen:
                     found.append(self._judge(i, item, 0))
+        for f in found:
+            if f.state != "possible":
+                continue
+            if f.recall["id"] in dismissed:
+                f.state = "excluded"
+                f.reasons.append("You compared it with the recall notice and it is a different product")
+            elif f.recall["id"] in confirmed and "look" in f.needs:
+                f.needs.remove("look")
+                f.reasons.append("You compared it with the recall notice and it is the same product")
+                if not f.needs:
+                    f.state = "match"
         rank = lambda f: (f.state != "match", -f.score)
         live = sorted((f for f in found if f.state != "excluded"), key=rank)
         out = sorted((f for f in found if f.state == "excluded"), key=lambda f: -f.score)
@@ -302,6 +315,8 @@ class Matcher:
             return Result("do_not_sell", live, excluded=out)
         if not item.brand:
             return Result("needs_check", live, ASK["brand"], "brand", out)
+        if not live and "carseat" in terms(item.product):
+            return Result("needs_check", [], ASK["scope"], "scope", out)
         if not live:
             return Result("no_recall_found", [], excluded=out)
         # Settle the most likely recall first, with the evidence it still lacks.
