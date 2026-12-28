@@ -2,6 +2,8 @@
 
 **Find out if a secondhand item has been recalled before you sell it.**
 
+**Try it: https://undertag.vercel.app** (best on a phone)
+
 Undertag checks an item against 10,144 US consumer product recalls (CPSC, 1973 to today). When the evidence is
 not enough, it asks for the detail that would settle it, usually a photo of the label underneath.
 
