@@ -11,7 +11,9 @@ from pathlib import Path
 from . import data, reader
 from .match import Item, Matcher
 
-PAGE = Path(__file__).resolve().parent.parent / "web" / "index.html"
+WEB = Path(__file__).resolve().parent.parent / "web"
+TYPES = {".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml", ".json": "application/json",
+         ".woff2": "font/woff2", ".txt": "text/plain"}
 MAX_BODY = 4_000_000
 READS_PER_HOUR = int(os.environ.get("READS_PER_HOUR", "40"))
 _reads = defaultdict(deque)
@@ -59,7 +61,7 @@ class Handler(BaseHTTPRequestHandler):
     def _send(self, code, body, kind="application/json"):
         out = body if isinstance(body, bytes) else json.dumps(body).encode()
         self.send_response(code)
-        self.send_header("Content-Type", kind + "; charset=utf-8")
+        self.send_header("Content-Type", kind if kind.startswith("font/") else kind + "; charset=utf-8")
         self.send_header("Content-Length", str(len(out)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
@@ -68,8 +70,10 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(out)
 
     def do_GET(self):
-        if self.path.split("?")[0] == "/":
-            return self._send(200, PAGE.read_bytes(), "text/html")
+        path = self.path.split("?")[0]
+        file = (WEB / (path.lstrip("/") or "index.html")).resolve()
+        if file.is_relative_to(WEB) and file.is_file() and file.suffix in TYPES:   # nothing outside web/ is ever served
+            return self._send(200, file.read_bytes(), TYPES[file.suffix])
         self._send(404, {"error": "Not found"})
 
     def do_POST(self):

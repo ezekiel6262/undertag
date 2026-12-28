@@ -111,6 +111,16 @@ class Web(unittest.TestCase):
         self.assertFalse(server.allow("a", 1000))
         self.assertTrue(server.allow("a", 5000))
 
+    def test_serves_the_page_and_nothing_outside_web(self):
+        for path, kind in (("/", "text/html"), ("/app.js", "text/javascript"), ("/app.css", "text/css")):
+            with urllib.request.urlopen(self.url + path) as r:
+                self.assertEqual((r.status, r.headers.get_content_type()), (200, kind))
+        for path in ("/../README.md", "/../undertag/server.py", "/missing.js"):
+            with self.assertRaises(urllib.error.HTTPError) as e:
+                urllib.request.urlopen(self.url + path)
+            e.exception.close()
+            self.assertEqual(e.exception.code, 404)
+
     def test_check(self):
         code, r = self.post("/api/check", {"item": {"brand": "Acme", "product": "crib", "model": "AC-100", "made": "2020-06"}})
         self.assertEqual((code, r["verdict"], r["findings"][0]["id"]), (200, "do_not_sell", 1))

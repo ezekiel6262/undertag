@@ -2,169 +2,64 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Undertag: check a secondhand item for recalls</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Undertag</title>
+<meta name="claude:search" content="Undertag is a phone-friendly app that checks a secondhand item against US product recalls before it is sold. The homepage turns a 3D high chair over as you scroll to show the label underneath; the app walks through photo, confirm, check and answer, with a 3D swing tag carrying the result. Lilac, violet and white, with red and amber answers. Also called a recall checker for thrift shops.">
 <meta name="description" content="Photograph a secondhand item and find out if it has been recalled before you sell it.">
-<style>
-:root{--ink:#14233b;--soft:#566378;--line:#cdd5df;--bg:#e9edf2;--card:#fff;--act:#1d4ed8;--stop:#b3201b;--check:#f5b81c;--none:#3d4f69}
-*{box-sizing:border-box}
-[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main{max-width:34rem;margin:0 auto;padding:20px 16px 56px}
-header{display:flex;align-items:center;gap:10px;font-weight:750;font-size:1.15rem;margin-bottom:28px}
-header svg{width:26px;height:26px}
-h1{font-size:2rem;line-height:1.12;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
-h2{font-size:1.3rem;line-height:1.25;margin:0 0 6px}
-p{margin:0 0 14px}.soft{color:var(--soft)}.small{font-size:.9rem}
-button,.btn{display:flex;width:100%;min-height:54px;align-items:center;justify-content:center;padding:12px 18px;border-radius:12px;border:2px solid var(--act);background:var(--act);color:#fff;font:inherit;font-weight:650;cursor:pointer;text-align:center}
-.btn{text-decoration:none}
-.alt{background:transparent;color:var(--act)}
-.plain{border:0;background:none;color:var(--act);min-height:44px;padding:8px;text-decoration:underline;text-underline-offset:3px}
-button:disabled{opacity:.55;cursor:default}
-:focus-visible,.btn:focus-within{outline:3px solid var(--ink);outline-offset:3px}
-[tabindex="-1"]:focus{outline:none}
-label.f input{font-weight:400!important}
-.btn input{position:absolute;opacity:0;width:1px;height:1px}
-.stack{display:grid;gap:10px}
-.panel{background:var(--card);border-radius:16px;padding:20px 18px;margin-bottom:16px}
-label.f{display:block;font-weight:600;font-size:.95rem;margin-bottom:12px}
-label.f input{display:block;width:100%;margin-top:4px;padding:11px 12px;border:1.5px solid #8995a6;border-radius:9px;font:inherit;background:#fff;color:var(--ink)}
-label.f.unsure input{border-color:#8a5a00;background:#fff6dc}
-label.f em{font-style:normal;font-weight:500;color:#7a4f00;font-size:.88rem}
-.photo{width:100%;max-height:240px;object-fit:contain;background:#dfe5ec;border-radius:12px;margin-bottom:14px}
-/* the answer is a swing tag: string, punched hole, one word */
-.tag{position:relative;margin:44px 0 16px;padding:58px 20px 22px;color:#fff;background:var(--none);
-clip-path:polygon(46px 0,calc(100% - 46px) 0,100% 46px,100% 100%,0 100%,0 46px)}
-.tag:before{content:"";position:absolute;top:16px;left:50%;width:24px;height:24px;margin-left:-12px;border-radius:50%;background:var(--bg)}
-.wrap{position:relative}.wrap:before{content:"";position:absolute;z-index:1;left:50%;top:-34px;width:2px;height:60px;background:var(--ink)}
-.tag strong{display:block;font-size:2.3rem;line-height:1.05;letter-spacing:-.02em;text-align:center}
-.tag p{text-align:center;margin:10px auto 0;max-width:26rem}
-.stop .tag{background:var(--stop)}.check .tag{background:var(--check);color:#231a00}
-.recall h3{font-size:1.05rem;line-height:1.35;margin:0 0 6px}
-.recall ul{margin:8px 0 12px;padding-left:20px}
-.recall img{width:100%;max-height:260px;object-fit:contain;background:#f3f5f8;border-radius:10px;margin-bottom:12px}
-a{color:var(--act)}
-.err{background:#fde8e7;color:#7d1512;border-radius:10px;padding:12px 14px}
-details{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}summary{cursor:pointer;font-weight:600;min-height:32px}
-footer{color:var(--soft);font-size:.88rem;margin-top:28px}
-</style>
+<meta name="theme-color" content="#c9b6f2" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#2b1845" media="(prefers-color-scheme:dark)">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/barlow-semi-condensed-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="app.css">
 </head>
-<body>
-<main>
-<header><svg viewBox="0 0 26 26" aria-hidden="true"><path fill="#14233b" d="M8 1h10l6 6v18H2V7z"/><circle cx="13" cy="7" r="2.6" fill="#e9edf2"/></svg>Undertag</header>
-<div id="err" class="err" role="alert" hidden></div>
+<body data-view="home">
+<header class="top">
+  <a class="logo" href="#home" aria-label="Undertag home"><svg viewBox="0 0 28 32" aria-hidden="true"><path d="M8 1h12l7 7v23H1V8z" fill="currentColor"/><circle cx="14" cy="8.5" r="3" fill="var(--stage)"/><path d="M8 17v4a6 6 0 0 0 12 0v-4" fill="none" stroke="var(--stage)" stroke-width="3"/></svg>Undertag</a>
+  <nav aria-label="Main"><a href="#check" data-nav="check"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5.5A1.500 1.500 0 0 1 5.500 4H8M16 4h2.500A1.500 1.500 0 0 1 20 5.500V8M20 16v2.500a1.500 1.500 0 0 1-1.500 1.500H16M8 20H5.500A1.500 1.500 0 0 1 4 18.500V16M7.500 12h9"/></svg>Check</a>
+  <a href="#items" data-nav="items"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4.500h18M7.500 4.500v3M5 10l1.500-2.500h2L10 10v9.500H5zM16.500 4.500v3M14 10l1.500-2.500h2L19 10v6.500h-5z"/></svg>Checked items</a></nav>
+</header>
 
-<section id="start">
-  <h1>Has this item been recalled?</h1>
-  <p class="soft">Photograph a secondhand item before you sell it. Undertag checks US product recalls, and tells you which label to look for if it needs more.</p>
-  <div class="stack">
-    <label class="btn"><input type="file" accept="image/*" data-photo>Photograph the item</label>
-    <button class="alt" id="type">Type the details</button>
+<main id="home" class="view">
+  <div class="story">
+    <div class="stage" id="homeStage" data-shift=".22"></div>
+    <div class="beats">
+      <section class="hero"><h1>Has it been recalled? Look underneath.</h1>
+        <p>Photograph a secondhand item and Undertag checks it against US product recalls before you put it on sale.</p>
+        <div class="acts"><a class="btn" href="#check">Check an item</a><button class="btn alt" id="heroExample">Try it on this high chair</button></div></section>
+      <section><h2>The box is gone. The label usually isn't.</h2><p>Secondhand things arrive with no paperwork. What settles a recall is the model number, date or batch code printed on the item, often where nobody looks.</p></section>
+      <section><h2>Two readers check every label.</h2><p>Two AI models each read your photo. Where they disagree, you see both readings and pick the one on the label. AI never decides the answer.</p></section>
+      <section><h2>10,144 recalls. One tag each.</h2><p>This rack holds a tag for every US consumer product recall on file since 1973. Undertag compares your item with all of them and shows why each match was made.</p></section>
+      <section><h2>A plain answer, with the reason.</h2><p>This one is real: Babyjoy high chair BB5656BE was recalled in February 2025 because a baby could be trapped or suffocate.</p><div class="acts"><a class="btn" href="#check">Check an item</a></div></section>
+    </div>
   </div>
-</section>
 
-<section id="busy" hidden aria-live="polite"><h2 id="busyText"></h2></section>
+  <section class="answers"><div class="wide"><h2>Three answers. None of them is "safe".</h2></div>
+    <div class="rail">
+      <article class="stop"><h3>Do not sell</h3><p>The item matches a recall. Selling recalled products is illegal in the US, even secondhand.</p></article>
+      <article class="check"><h3>Needs a check</h3><p>A recall may apply. Undertag asks for the one detail that settles it and tells you where to look.</p></article>
+      <article class="none"><h3>No recall found</h3><p>Nothing matched the details you gave. That is not a promise that the item is safe.</p></article>
+    </div></section>
 
-<section id="confirm" hidden>
-  <h2 tabindex="-1">Do these match the item?</h2>
-  <p class="soft" id="confirmHelp"></p>
-  <img class="photo" id="shot" alt="Your photo" hidden>
-  <form class="panel" id="form">
-    <div id="fields"></div>
-    <button>Check for recalls</button>
-  </form>
-  <label class="btn alt"><input type="file" accept="image/*" data-photo>Add a photo of the label</label>
-</section>
+  <section class="proof"><div class="wide two">
+    <div><h2>On unseen cases, it missed 2 of 32 recalled items. Keyword search missed 20.</h2>
+      <p>Hand-labelled descriptions, scored on the first run, before any fixes.</p></div>
+    <div class="bars" role="img" aria-label="Missed recalls: Undertag 2 of 32, keyword search 20 of 32. Wrongly blocked: Undertag 1 of 10, keyword search 6 of 10.">
+      <h3>Recalled items missed, of 32</h3><div><span>Undertag</span><i style="--w:6.25%"></i><b>2</b></div><div class="dim"><span>Keyword search</span><i style="--w:62.5%"></i><b>20</b></div>
+      <h3>Other items wrongly blocked, of 10</h3><div><span>Undertag</span><i style="--w:10%"></i><b>1</b></div><div class="dim"><span>Keyword search</span><i style="--w:60%"></i><b>6</b></div></div>
+    <p class="note">In a separate test on recall-notice photos of 14 recalled items, 9 came back "Do not sell", 5 "Needs a check" and none was wrongly cleared. These samples are small, and shop photos are harder to read. <a href="https://github.com/ezekiel6262/undertag#accuracy">See the test results</a></p>
+  </div></section>
 
-<section id="answer" hidden></section>
-<footer>Covers US consumer products recalled through the CPSC. It does not cover food, medicine, car seats or vehicles. Photos are sent to an AI service to be read, and Undertag does not save them.</footer>
+  <section class="end"><div class="wide two"><h2>Check it before it goes on the rail.</h2><div><p>Free to use, nothing to install. Photos are shrunk on your phone, which removes location data, and Undertag does not save them.</p><a class="btn" href="#check">Check an item</a></div></div>
+    <footer class="wide">Covers US consumer products recalled through the CPSC. It does not cover food, medicine, car seats or vehicles. Undertag is not affiliated with the CPSC. <a href="https://github.com/ezekiel6262/undertag">Code on GitHub</a></footer></section>
 </main>
-<script>
-const $=s=>document.querySelector(s), LABELS={brand:"Brand",product:"What is it?",model:"Model or item number",made:"Date made",lot:"Lot, batch or date code",serial:"Serial number",upc:"Barcode number"};
-const HINT={product:"e.g. baby swing",made:"YYYY, YYYY-MM or YYYY-MM-DD"};
-let item={},unsure=[],other={},sure=new Set(),confirmed=[],dismissed=[],photoUrl=null;
-const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k.filter(x=>x!=null));return e};
-function show(id){for(const s of ["start","busy","confirm","answer"])$("#"+s).hidden=s!==id;scrollTo(0,0);$("#"+id).querySelector("[tabindex]")?.focus({preventScroll:true})}
-function fail(m){$("#err").textContent=m;$("#err").hidden=!m}
-function busy(t){fail("");$("#busyText").textContent=t;show("busy")}
-async function post(path,body){
-  let r;try{r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)})}catch{throw Error("No connection. Check your signal and try again.")}
-  const j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.error||"Something went wrong. Try again.");return j}
-// Redrawing shrinks the photo and drops its location data before it leaves the phone.
-async function shrink(file){
-  const url=URL.createObjectURL(file),img=new Image();
-  try{img.src=url;await img.decode()}catch{URL.revokeObjectURL(url);throw Error("That photo could not be opened. Try a JPEG or PNG.")}
-  const k=Math.min(1,1800/Math.max(img.naturalWidth,img.naturalHeight)),c=el("canvas",{width:Math.round(img.naturalWidth*k),height:Math.round(img.naturalHeight*k)});
-  c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);return c.toDataURL("image/jpeg",.86)}
-async function photo(file){
-  if(!$("#confirm").hidden)grab();
-  busy("Reading the photo\u2026");let message="";
-  try{photoUrl=await shrink(file);const r=await post("/api/read",{image:photoUrl});let changed=[];
-    for(const k in r.item)if(r.item[k]){
-      const same=(item[k]||"").toLowerCase()===r.item[k].toLowerCase();
-      // Never overwrite what the person confirmed, but point out a disagreement.
-      if(item[k]&&!same&&(k==="product"||sure.has(k))){if(k!=="product"){other[k]=r.item[k];if(!unsure.includes(k))unsure.push(k)}continue}
-      if(!same){item[k]=r.item[k];changed.push(k)}
-      if(!sure.has(k)||!same){unsure=unsure.filter(x=>x!==k);delete other[k];if(r.unsure.includes(k))unsure.push(k);if(r.other[k])other[k]=r.other[k]}}
-    if(!changed.length&&!unsure.length)message="Nothing new could be read from that photo. Try closer, in better light, or type the details."}
-  catch(e){message=e.message}
-  form(true);fail(message)}
-function form(fromPhoto){
-  $("#confirmHelp").textContent=fromPhoto?"Compare each code with the label. One wrong character can change the answer.":"Fill in what you can. Brand and type of item are the minimum.";
-  $("#shot").hidden=!photoUrl;if(photoUrl)$("#shot").src=photoUrl;
-  $("#fields").replaceChildren(...Object.keys(LABELS).map(k=>{const u=unsure.includes(k);
-    return el("label",{className:"f"+(u?" unsure":"")},LABELS[k]+" ",u?el("em",{},other[k]?`Check this. It could also be \u201c${other[k]}\u201d`:"Hard to read, please check"):null,
-      el("input",{name:k,value:item[k]||"",placeholder:HINT[k]||"",maxLength:80,autocomplete:"off",autocapitalize:"off",spellcheck:false}))}));
-  show("confirm")}
-function grab(){for(const [k,v] of new FormData($("#form")))item[k]=v.trim()}
-async function check(){
-  if(!item.product&&!item.upc){form(false);return fail("Say what kind of item it is, for example \u201cstroller\u201d.")}
-  if(item.made&&!/^(19|20)\d\d(-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?)?$/.test(item.made)){form(false);return fail("Write the date made as YYYY, YYYY-MM or YYYY-MM-DD.")}
-  busy("Checking recalls\u2026");
-  try{answer(await post("/api/check",{item,confirmed,dismissed}))}catch(e){form(false);fail(e.message)}}
-const nice=d=>new Date(d+"T12:00").toLocaleDateString("en-US",{year:"numeric",month:"long",day:"numeric"});
-function recall(f,compare){
-  const list=el("ul",{},...f.reasons.map(r=>el("li",{},r)));
-  return el("article",{className:"panel recall"},
-    f.image?el("img",{src:f.image,alt:"Photo from the recall notice",loading:"lazy",referrerPolicy:"no-referrer",onerror(){this.remove()}}):null,
-    el("h3",{},f.title),el("p",{className:"small soft"},"Recalled "+nice(f.date)),list,
-    compare?el("p",{className:"small"},f.description+(f.description.length>=600?"\u2026":"")):null,
-    !compare&&f.hazard?el("p",{},el("b",{},"Hazard: "),f.hazard):null,
-    f.state==="match"&&f.remedy?el("p",{},el("b",{},"What to do: "),f.remedy):null,
-    el("a",{href:f.url,target:"_blank",rel:"noopener"},"Read the official recall"))}
-function answer(r){
-  const kind={do_not_sell:"stop",needs_check:"check",no_recall_found:"none"}[r.verdict],box=$("#answer"),top=r.findings[0],look=r.askFor==="look";
-  const word={stop:"Do not sell",check:"Needs a check",none:"No recall found"}[kind];
-  const line={stop:"This item matches a recall. It is illegal to sell recalled products in the US.",check:"Set it aside until this is answered.",
-    none:"Nothing matched the details you gave. That does not mean the item is safe."}[kind];
-  const tag=el("div",{className:"wrap "+kind},el("div",{className:"tag"},el("strong",{tabIndex:-1},word),el("p",{},line)));
-  tag.querySelector("strong").setAttribute("tabindex","-1");
-  const out=[tag];
-  if(kind==="check"){
-    const p=el("div",{className:"panel"},el("h2",{},look?"Is it this product?":r.question.split(" The recall says:")[0]));
-    const quote=r.question.split(" The recall says: ")[1];if(quote)p.append(el("p",{className:"soft"},"The recall notice says: "+quote));
-    const acts=el("div",{className:"stack"});
-    if(r.askFor==="scope")acts.append(el("a",{className:"btn",href:"https://www.nhtsa.gov/recalls",target:"_blank",rel:"noopener"},"Check car seat recalls"));
-    else if(look){
-      p.append(el("p",{className:"soft"},"Compare your item with the recall notice below."));
-      acts.append(el("button",{onclick(){confirmed.push(top.id);check()}},"Yes, it looks the same"),
-        el("button",{className:"alt",onclick(){dismissed.push(top.id);check()}},"No, it is different"))
-    }else{
-      const inp=el("input",{type:"file",accept:"image/*",onchange(){this.files[0]&&photo(this.files[0])}});
-      acts.append(el("label",{className:"btn"},inp,"Photograph the label"),el("button",{className:"alt",onclick(){form(false);const i=$(`[name=${r.askFor}]`);i&&i.focus()}},"Type it in"))}
-    acts.append(el("p",{className:"small soft"},"Can\u2019t tell? Keep it off sale. A recall may apply."));
-    p.append(acts);out.push(p)}
-  if(kind!=="none")(kind==="stop"?r.findings.filter(f=>f.state==="match"):r.findings).slice(0,kind==="stop"||look?1:3).forEach(f=>out.push(recall(f,look)));
-  if(r.excludedCount){const d=el("div",{className:"panel"},el("h2",{},"Recalls ruled out"),el("p",{className:"soft small"},"Similar recalls that do not cover this item, based on the details you confirmed."));
-    r.excluded.forEach(f=>d.append(el("p",{},el("a",{href:f.url,target:"_blank",rel:"noopener"},f.title),el("br"),el("span",{className:"small"},f.reasons.at(-1)))));out.push(d)}
-  out.push(el("div",{className:"stack"},el("button",{className:kind==="check"?"alt":"",onclick:reset},"Check another item"),
-    el("button",{className:"plain",onclick(){form(false)}},"Correct the details")),
-    el("p",{className:"small soft"},`Checked against ${r.recalls.toLocaleString()} recalls, up to ${nice(r.latest)}.`));
-  box.replaceChildren(...out);show("answer")}
-function reset(){item={};unsure=[];other={};sure=new Set();confirmed=[];dismissed=[];photoUrl=null;fail("");show("start")}
-document.querySelectorAll("[data-photo]").forEach(i=>i.onchange=()=>{const f=i.files[0];i.value="";f&&photo(f)});
-$("#type").onclick=()=>form(false);
-$("#form").onsubmit=e=>{e.preventDefault();const old=JSON.stringify(item);grab();if(JSON.stringify(item)!==old){confirmed=[];dismissed=[]}unsure=[];other={};sure=new Set(Object.keys(item).filter(k=>item[k]));check()};
-</script>
+
+<main id="check" class="view" hidden>
+  <div class="stage" id="appStage"><img id="shot" alt="Your photo" hidden><div class="beam" id="beam" hidden></div><p class="spot" id="spot" role="status"></p></div>
+  <div class="sheet"><div id="err" class="err" role="alert" hidden></div><div id="panel" aria-live="polite"></div></div>
+</main>
+
+<main id="items" class="view" hidden><div class="wide" id="itemsBody"></div></main>
+
+<dialog id="receipt" aria-label="Check receipt"></dialog>
+<script type="module" src="app.js"></script>
 </body>
 </html>

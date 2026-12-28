@@ -7,7 +7,7 @@
 Undertag checks an item against 10,144 US consumer product recalls (CPSC, 1973 to today). When the evidence is
 not enough, it asks for the detail that would settle it, usually a photo of the label underneath.
 
-> Status: the matcher, web app and photo reader work. Evidence receipts and alerts are not built yet.
+> Status: the matcher, web app and photo reader work. Receipts are kept on the device; shareable receipts and alerts are not built yet.
 
 ## How it works
 1. **Photograph the item.** Two vision models on **Chutes (Bittensor subnet 64)** transcribe it separately.
@@ -68,6 +68,13 @@ locked to Chutes as the provider.
 
     python -m unittest
     python eval/run.py eval/heldout-2.json
+
+## Front end
+Plain HTML, CSS and JavaScript in `web/`, with no build step. `scene.js` draws the 3D items, the rack and the answer tag;
+`app.js` runs the check. Three.js and the Barlow fonts are bundled, so the page loads nothing from other sites except recall photos.
+Checked items and receipts are kept in the browser only.
+
+If `/api/check` returns `reports: [{title, url, source, date}]`, they appear as "Unconfirmed reports" and never change the answer.
 
 ## Settings
 | Variable | Default |
