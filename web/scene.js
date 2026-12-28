@@ -1,4 +1,4 @@
-// Everything 3D: the item that turns over, the rack of 10,144 recall tags, and the swing tag that carries the answer.
+// Everything 3D: the item that turns over, the rack with a tag for every recall, and the swing tag that carries the answer.
 // One canvas is shared by the homepage and the app; mount() moves it between their stages.
 import * as T from "./vendor/three.module.min.js";
 
@@ -103,7 +103,7 @@ function drawTag(kind,front,t){const W=760,H=1080,c=document.createElement("canv
   else{g.font='600 58px Barlow,sans-serif';wrap(t.back||"",600).slice(0,9).forEach((l,i)=>g.fillText(l,W/2,360+i*74))}
   return c}
 
-export function createScene(){
+export function createScene(count){
   const canvas=document.createElement("canvas");canvas.className="gl";canvas.setAttribute("aria-hidden","true");
   let R;try{R=new T.WebGLRenderer({canvas,antialias:true,alpha:true})}catch{return null}
   R.setPixelRatio(Math.min(devicePixelRatio||1,innerWidth<700?2:1.75));R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
@@ -120,11 +120,10 @@ export function createScene(){
     if(k!==curKey){if(cur)itemRoot.remove(cur.g);cur=cache[k]||=MAKE[k]();curKey=k;itemRoot.add(cur.g);popped=still.matches?1:.72}
     const m=cur.l.userData.print.material;m.map?.dispose();m.map=tex(drawLabel(info||{rows:[["Model"],["Serial"],["Made"]]}));m.needsUpdate=true}
 
-  // rack: 16 rails of 634 tags = 10,144, one for every recall
+  // rack: 16 rails of four rings, sharing out one tag for every recall
   const base=new T.ShapeGeometry((()=>{const s=new T.Shape();s.moveTo(-.075,-.21);s.lineTo(.075,-.21);s.lineTo(.075,-.04);s.lineTo(.035,0);s.lineTo(-.035,0);s.lineTo(-.075,-.04);s.closePath();return s})());
   const ig=new T.InstancedBufferGeometry();ig.index=base.index;ig.attributes.position=base.attributes.position;
-  // each rail carries four rings of 158 or 159 tags
-  const N=16*634,a=new Float32Array(N*4);{let i=0;for(let row=0;row<16;row++)for(let ring=0;ring<4;ring++){const n=158+ring%2;for(let j=0;j<n;j++,i++)a.set([(j+Math.random()*.5+ring*.3)/n*Math.PI*2,row,Math.random(),ring],i*4)}}
+  const N=count,a=new Float32Array(N*4);{let i=0;for(let row=0;row<16;row++)for(let ring=0;ring<4;ring++){const n=Math.floor(N/64)+(row*4+ring<N%64);for(let j=0;j<n;j++,i++)a.set([(j+Math.random()*.5+ring*.3)/n*Math.PI*2,row,Math.random(),ring],i*4)}}
   ig.setAttribute("a",new T.InstancedBufferAttribute(a,4));ig.instanceCount=N;
   const rackMat=new T.ShaderMaterial({side:T.DoubleSide,uniforms:{t:{value:0},drop:{value:0},vis:{value:0}},
     vertexShader:`attribute vec4 a;uniform float t,drop,vis;varying vec3 c;varying float l;

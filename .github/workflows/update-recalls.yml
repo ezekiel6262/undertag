@@ -1,0 +1,28 @@
+name: Update recalls
+on:
+  schedule:
+    - cron: "23 21 * * *"        # daily, late afternoon in the US, after CPSC usually publishes
+  workflow_dispatch:
+  push:
+    paths: [.github/workflows/update-recalls.yml]
+permissions:
+  contents: write
+concurrency: update-recalls-${{ github.ref }}
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Download the official list, refusing anything incomplete
+        run: for i in 1 2 3; do python3 -m undertag --refresh && exit 0; sleep 60; done; exit 1
+      - name: Test before publishing
+        run: python3 -m unittest
+      - name: Publish if anything changed
+        run: |
+          git add data web/index.html README.md
+          git diff --cached --quiet && { echo "No new or changed recalls."; exit 0; }
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update recalls"
+          git push origin "HEAD:${GITHUB_REF_NAME}"

@@ -93,6 +93,9 @@ save photos or log item details.
 Food, medicine, child car seats (see nhtsa.gov/recalls), vehicles, and recalls outside the US.
 
 ## Data
+A daily GitHub Actions job downloads the official list, refuses it if it looks incomplete, runs the tests and publishes
+only when something changed (`.github/workflows/update-recalls.yml`).
+
 Recall data: US Consumer Product Safety Commission public recall API. Undertag is not affiliated with CPSC.
 
 ## Licence

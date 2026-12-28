@@ -12,7 +12,9 @@ def main():
         p.add_argument("--" + f, default="")
     a = vars(p.parse_args())
     if a.pop("refresh"):
-        print(f"{data.refresh()} recalls saved", file=sys.stderr)
+        total, changed = data.refresh()
+        print(f"{total:,} recalls, {changed} new or changed", file=sys.stderr)
+        Matcher(data.load())      # prepares the index that ships with the data
         if not any(a.values()):
             return
     res = Matcher(data.load()).check(Item(**a))

@@ -24,7 +24,8 @@ const EXAMPLES=[
 
 /* ---------- state ---------- */
 let item={},unsure=[],other={},sure=new Set(),confirmed=[],dismissed=[],photoUrl=null,example=null,sid=null,step="start",run=0;
-const G=createScene();if(!G)document.documentElement.classList.add("nogl");
+const COUNT=$("#recalls").textContent;                           // kept current by the daily recall update
+const G=createScene(+COUNT.replace(/\D/g,""));if(!G)document.documentElement.classList.add("nogl");
 const go=o=>G&&Object.assign(G.to,{item:0,focus:0,rack:0,drop:0,tag:0,scan:0,zoom:0,speed:1},o);
 const labelInfo=(i=item)=>({brand:i.brand||"Brand",rows:[["Model",i.model],["Made",i.made],...(i.lot?[["Batch",i.lot]]:[["Serial",i.serial]])]});
 const setItem=(k,i)=>G?.setItem(k,i);
@@ -133,7 +134,7 @@ function submit(f){const old=JSON.stringify(item),o=new FormData(f);
 /* ---------- check: compare ---------- */
 async function check(){
   const me=++run;step="busy";photoOn(false);spot("");go({rack:1,speed:7});
-  const n=el("p",{className:"count",aria:{hidden:true}},"10,144");panel([...head("Checking every recall"),n]);
+  const n=el("p",{className:"count",aria:{hidden:true}},COUNT);panel([...head("Checking every recall"),n]);
   let r,bad;try{[r]=await Promise.all([post("/api/check",{item,confirmed,dismissed}),wait(still.matches?0:1300)])}catch(e){bad=e.message}
   if(me!==run)return;if(bad){await form(false);return fail(bad)}
   const left=r.findings.length;go({rack:1,drop:1,speed:7});
