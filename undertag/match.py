@@ -178,9 +178,12 @@ class Matcher:
         if not code_hit and len(parts) > 1 and all(p in self.body[i] for p in parts):
             code_hit = any(p.upper() in c["codes"] for p in parts)
 
-        if brand is False and not (code_hit and len(code) >= 5 and same_type):
+        lot = norm_code(item.lot)
+        lot_hit = len(lot) >= 4 and lot in {norm_code(x) for x in c["lots"]} and same_type and head_type
+
+        if brand is False and not lot_hit and not (code_hit and len(code) >= 5 and same_type):
             return None
-        if brand is None and not (code_hit and len(code) >= 4):
+        if brand is None and not lot_hit and not (code_hit and len(code) >= 4):
             return None
         if item.product and not (same_type and head_type) and not (code_hit and (same_type or len(code) >= 5)):
             # Shops and recall notices name things differently ("hoodie" / "sweatshirt"). Unless both
@@ -190,6 +193,8 @@ class Matcher:
             if not loose or not owner or (types and self.head[i] & known):
                 return None
             f.needs.append("look")
+        if lot_hit and not brand and not code_hit:
+            f.needs.append("look")    # batch codes repeat between makers
         if brand:
             f.reasons.append(f"Brand {item.brand} appears in the recall")
 
@@ -313,7 +318,7 @@ class Matcher:
         out = sorted((f for f in found if f.state == "excluded"), key=lambda f: -f.score)
         if live and live[0].state == "match":
             return Result("do_not_sell", live, excluded=out)
-        if not item.brand:
+        if not item.brand and not any("look" in f.needs for f in live):
             return Result("needs_check", live, ASK["brand"], "brand", out)
         if not live and "carseat" in terms(item.product):
             return Result("needs_check", [], ASK["scope"], "scope", out)

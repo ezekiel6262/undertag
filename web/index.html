@@ -82,7 +82,7 @@ footer{color:var(--soft);font-size:.88rem;margin-top:28px}
 <script>
 const $=s=>document.querySelector(s), LABELS={brand:"Brand",product:"What is it?",model:"Model or item number",made:"Date made",lot:"Lot, batch or date code",serial:"Serial number",upc:"Barcode number"};
 const HINT={product:"e.g. baby swing",made:"YYYY, YYYY-MM or YYYY-MM-DD"};
-let item={},unsure=[],confirmed=[],dismissed=[],photoUrl=null;
+let item={},unsure=[],other={},sure=new Set(),confirmed=[],dismissed=[],photoUrl=null;
 const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k.filter(x=>x!=null));return e};
 function show(id){for(const s of ["start","busy","confirm","answer"])$("#"+s).hidden=s!==id;scrollTo(0,0);$("#"+id).querySelector("[tabindex]")?.focus({preventScroll:true})}
 function fail(m){$("#err").textContent=m;$("#err").hidden=!m}
@@ -101,18 +101,19 @@ async function photo(file){
   busy("Reading the photo\u2026");let message="";
   try{photoUrl=await shrink(file);const r=await post("/api/read",{image:photoUrl});let changed=[];
     for(const k in r.item)if(r.item[k]){
-      // A label photo adds codes; it should not rename an item the person already described.
-      if((k==="brand"||k==="product")&&item[k])continue;
-      item[k]=r.item[k];changed.push(k)}
-    unsure=unsure.filter(k=>!changed.includes(k)).concat(r.unsure.filter(k=>changed.includes(k)));
-    if(!changed.length)message="Nothing new could be read from that photo. Try closer, in better light, or type the details."}
+      const same=(item[k]||"").toLowerCase()===r.item[k].toLowerCase();
+      // Never overwrite what the person confirmed, but point out a disagreement.
+      if(item[k]&&!same&&(k==="product"||sure.has(k))){if(k!=="product"){other[k]=r.item[k];if(!unsure.includes(k))unsure.push(k)}continue}
+      if(!same){item[k]=r.item[k];changed.push(k)}
+      if(!sure.has(k)||!same){unsure=unsure.filter(x=>x!==k);delete other[k];if(r.unsure.includes(k))unsure.push(k);if(r.other[k])other[k]=r.other[k]}}
+    if(!changed.length&&!unsure.length)message="Nothing new could be read from that photo. Try closer, in better light, or type the details."}
   catch(e){message=e.message}
   form(true);fail(message)}
 function form(fromPhoto){
   $("#confirmHelp").textContent=fromPhoto?"Compare each code with the label. One wrong character can change the answer.":"Fill in what you can. Brand and type of item are the minimum.";
   $("#shot").hidden=!photoUrl;if(photoUrl)$("#shot").src=photoUrl;
   $("#fields").replaceChildren(...Object.keys(LABELS).map(k=>{const u=unsure.includes(k);
-    return el("label",{className:"f"+(u?" unsure":"")},LABELS[k]+" ",u?el("em",{},"Hard to read, please check"):null,
+    return el("label",{className:"f"+(u?" unsure":"")},LABELS[k]+" ",u?el("em",{},other[k]?`Check this. It could also be \u201c${other[k]}\u201d`:"Hard to read, please check"):null,
       el("input",{name:k,value:item[k]||"",placeholder:HINT[k]||"",maxLength:80,autocomplete:"off",autocapitalize:"off",spellcheck:false}))}));
   show("confirm")}
 function grab(){for(const [k,v] of new FormData($("#form")))item[k]=v.trim()}
@@ -160,10 +161,10 @@ function answer(r){
     el("button",{className:"plain",onclick(){form(false)}},"Correct the details")),
     el("p",{className:"small soft"},`Checked against ${r.recalls.toLocaleString()} recalls, up to ${nice(r.latest)}.`));
   box.replaceChildren(...out);show("answer")}
-function reset(){item={};unsure=[];confirmed=[];dismissed=[];photoUrl=null;fail("");show("start")}
+function reset(){item={};unsure=[];other={};sure=new Set();confirmed=[];dismissed=[];photoUrl=null;fail("");show("start")}
 document.querySelectorAll("[data-photo]").forEach(i=>i.onchange=()=>{const f=i.files[0];i.value="";f&&photo(f)});
 $("#type").onclick=()=>form(false);
-$("#form").onsubmit=e=>{e.preventDefault();const old=JSON.stringify(item);grab();if(JSON.stringify(item)!==old){confirmed=[];dismissed=[]}unsure=[];check()};
+$("#form").onsubmit=e=>{e.preventDefault();const old=JSON.stringify(item);grab();if(JSON.stringify(item)!==old){confirmed=[];dismissed=[]}unsure=[];other={};sure=new Set(Object.keys(item).filter(k=>item[k]));check()};
 </script>
 </body>
 </html>

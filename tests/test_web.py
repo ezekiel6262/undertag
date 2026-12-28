@@ -70,26 +70,37 @@ class Web(unittest.TestCase):
             with e:
                 return e.code, json.load(e)
 
+    def read(self, *answers):
+        FakeChutes.replies += [a if isinstance(a, tuple) else (200, json.dumps(a)) for a in answers]
+        return self.post("/api/read", {"image": PHOTO})
+
     def test_reads_photo_and_drops_ambiguous_values(self):
-        FakeChutes.replies.append((200, json.dumps(LABEL)))
-        code, r = self.post("/api/read", {"image": PHOTO})
+        code, r = self.read(LABEL, LABEL)
         self.assertEqual((code, r["item"]["model"], r["item"]["made"], r["item"]["serial"]), (200, "AC-100", "", ""))
-        self.assertEqual(r["unsure"], ["model"])
+        self.assertEqual((r["unsure"], r["readers"]), (["model"], 2))
         self.assertEqual(FakeChutes.seen[0][0]["messages"][1]["content"][1]["image_url"]["url"], PHOTO)
 
-    def test_falls_back_to_second_model(self):
-        FakeChutes.replies += [(503, ""), (200, json.dumps(LABEL))]
-        self.assertEqual(self.post("/api/read", {"image": PHOTO})[1]["model"], reader.MODELS[1])
+    def test_one_reader_down_means_check_everything(self):
+        r = self.read((503, ""), LABEL)[1]
+        self.assertEqual((r["readers"], r["unsure"]), (1, ["brand", "product", "model"]))
 
-    def test_no_credit_does_not_retry_or_leak(self):
-        FakeChutes.replies.append((402, "secret detail"))
-        code, r = self.post("/api/read", {"image": PHOTO})
-        self.assertEqual((code, len(FakeChutes.seen)), (502, 1))
+    def test_no_credit_does_not_leak(self):
+        code, r = self.read((402, "secret detail"), (402, "secret detail"))
+        self.assertEqual(code, 502)
         self.assertNotIn("secret", r["error"])
 
     def test_garbage_answer_is_an_error_not_an_empty_item(self):
-        FakeChutes.replies += [(200, "sorry"), (200, "[]")]
-        self.assertEqual(self.post("/api/read", {"image": PHOTO})[0], 502)
+        self.assertEqual(self.read((200, "sorry"), (200, "[]"))[0], 502)
+
+    def test_disagreement_is_flagged(self):
+        a = reader.clean({**LABEL, "brand": "HARPPA INC", "unsure": []})
+        b = reader.clean({**LABEL, "brand": "Harppa", "model": "AC-700", "lot": "77", "unsure": []})
+        r = reader.combine(a, b)
+        self.assertEqual((r["unsure"], r["other"], r["item"]["lot"]), (["model", "lot"], {"model": "AC-700"}, "77"))
+
+    def test_short_barcode_is_an_item_number(self):
+        r = reader.clean({**LABEL, "model": "", "upc": "328040665"})["item"]
+        self.assertEqual((r["model"], r["upc"]), ("328040665", ""))
 
     def test_rejects_remote_images(self):
         self.assertEqual(self.post("/api/read", {"image": "https://example.com/a.jpg"})[0], 400)

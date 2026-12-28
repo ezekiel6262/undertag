@@ -5,12 +5,11 @@
 Undertag checks an item against 10,144 US consumer product recalls (CPSC, 1973 to today). When the evidence is
 not enough, it asks for the detail that would settle it, usually a photo of the label underneath.
 
-> Status: the matcher, web app and photo reader are built. The photo reader has been tested only against a stand-in
-> for Chutes, not yet with real photos. Evidence receipts and alerts are not built yet.
+> Status: the matcher, web app and photo reader work. Evidence receipts and alerts are not built yet.
 
 ## How it works
-1. **Photograph the item.** A vision model on **Chutes (Bittensor subnet 64)** transcribes the brand, model and codes.
-2. **Confirm the reading.** The person checks each code, and doubtful ones are highlighted.
+1. **Photograph the item.** Two vision models on **Chutes (Bittensor subnet 64)** transcribe it separately.
+2. **Confirm the reading.** Anything the two models disagree on is highlighted for the person to check.
 3. **Match.** Plain, testable Python compares the details with every recall. The AI never decides the answer.
 4. **Ask.** If evidence is missing, Undertag asks for the one detail that matters and quotes where the recall says to find it.
 
@@ -52,6 +51,19 @@ Limits: the samples are small, item descriptions were written by the developer's
 shops, and typed text is easier than a real photo. These counts score the final answer only: in two cases the
 answer was right but the target recall itself had been ruled out by mistake (since fixed).
 
+### Real photos
+CPSC notices include photos of recalled items and their labels. We read an item photo and a label photo for randomly chosen
+children's product recalls, with nobody correcting the readings.
+
+| Round | Recalls | Do not sell | Needs a check | Wrongly cleared |
+|---|---|---|---|---|
+| 1: one model | 12 | 0 | 11 | 1 |
+| 2: two models, new recalls | 14 | 9 | 5 | 0 |
+
+Round 1 showed a single model inventing brands and dates, which is why two now read each photo. Every item here was recalled, so
+this does not measure wrong blocks. The photos are often clearer than a shop's, and both rounds were run through OpenRouter,
+locked to Chutes as the provider.
+
     python -m unittest
     python eval/run.py eval/heldout-2.json
 
@@ -59,7 +71,8 @@ answer was right but the target recall itself had been ruled out by mistake (sin
 | Variable | Default |
 |---|---|
 | `CHUTES_API_KEY` | none; photo reading is off without it |
-| `CHUTES_MODELS` | two confidential-compute vision models, tried in order |
+| `CHUTES_MODELS` | the two confidential-compute vision models that read each photo |
+| `CHUTES_BASE_URL` | `https://llm.chutes.ai/v1`; an OpenRouter address also works and is locked to Chutes |
 | `READS_PER_HOUR` | 40 photo reads per address |
 | `HOST`, `PORT` | `127.0.0.1`, `8000` |
 
