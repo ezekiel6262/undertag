@@ -7,13 +7,16 @@
 Undertag checks an item against 10,144 US consumer product recalls (CPSC, 1973 to today). When the evidence is
 not enough, it asks for the detail that would settle it, usually a photo of the label underneath.
 
-> Status: the matcher, web app and photo reader work. Receipts are kept on the device; shareable receipts and alerts are not built yet.
+> Status: the matcher, web app and photo reader work. Receipts can be shared by link. Early warnings and alerts are not built yet.
 
 ## How it works
 1. **Photograph the item.** Two vision models on **Chutes (Bittensor subnet 64)** transcribe it separately.
 2. **Confirm the reading.** Anything the two models disagree on is highlighted for the person to check.
 3. **Match.** Plain, testable Python compares the details with every recall. The AI never decides the answer.
 4. **Ask.** If evidence is missing, Undertag asks for the one detail that matters and quotes where the recall says to find it.
+
+5. **Keep proof.** On request, the server repeats the check and stores a dated receipt on **Hippius (Bittensor subnet 75)**.
+   The link contains the receipt's SHA-256 fingerprint, so a changed receipt no longer matches its link.
 
 ## Why it is hard
 CPSC leaves the structured model field empty in every record since 2015 that we checked (0 of 3,807), and only
@@ -72,7 +75,7 @@ locked to Chutes as the provider.
 ## Front end
 Plain HTML, CSS and JavaScript in `web/`, with no build step. `scene.js` draws the 3D items, the rack and the answer tag;
 `app.js` runs the check. Three.js and the Barlow fonts are bundled, so the page loads nothing from other sites except recall photos.
-Checked items and receipts are kept in the browser only.
+Checked items stay in the browser; a receipt leaves it only when someone asks for a link to share.
 
 If `/api/check` returns `reports: [{title, url, source, date}]`, they appear as "Unconfirmed reports" and never change the answer.
 
@@ -82,12 +85,15 @@ If `/api/check` returns `reports: [{title, url, source, date}]`, they appear as 
 | `CHUTES_API_KEY` | none; photo reading is off without it |
 | `CHUTES_MODELS` | the two confidential-compute vision models that read each photo |
 | `CHUTES_BASE_URL` | `https://llm.chutes.ai/v1`; an OpenRouter address also works and is locked to Chutes |
+| `HIPPIUS_ACCESS_KEY`, `HIPPIUS_SECRET_KEY`, `HIPPIUS_BUCKET` | none; receipts stay on the device without them. Use a sub token limited to one private bucket |
+| `RECEIPTS_PER_HOUR` | 60 stored receipts per address |
 | `READS_PER_HOUR` | 40 photo reads per address |
 | `HOST`, `PORT` | `127.0.0.1`, `8000` |
 
 ## Privacy
 Photos are shrunk in the browser, which also removes location data, then sent to Chutes to be read. Undertag does not
-save photos or log item details.
+save photos or log item details. Item details are stored only when someone asks for a link to share, and anyone with that link can
+see them.
 
 ## Not covered
 Food, medicine, child car seats (see nhtsa.gov/recalls), vehicles, and recalls outside the US.

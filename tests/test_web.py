@@ -34,7 +34,7 @@ class FakeChutes(BaseHTTPRequestHandler):
 
 def serve(handler):
     s = ThreadingHTTPServer(("127.0.0.1", 0), handler)
-    threading.Thread(target=s.serve_forever, daemon=True).start()
+    threading.Thread(target=s.serve_forever, args=(0.02,), daemon=True).start()
     return s, f"http://127.0.0.1:{s.server_port}"
 
 
@@ -59,7 +59,7 @@ class Web(unittest.TestCase):
     def setUp(self):
         FakeChutes.replies.clear()
         FakeChutes.seen.clear()
-        server._reads.clear()
+        server._uses.clear()
 
     def post(self, path, body):
         req = urllib.request.Request(self.url + path, json.dumps(body).encode())
@@ -107,9 +107,9 @@ class Web(unittest.TestCase):
         self.assertEqual(FakeChutes.seen, [])
 
     def test_rate_limit(self):
-        self.assertTrue(all(server.allow("a", 1000) for _ in range(server.READS_PER_HOUR)))
-        self.assertFalse(server.allow("a", 1000))
-        self.assertTrue(server.allow("a", 5000))
+        self.assertTrue(all(server.allow("a", server.READS_PER_HOUR, 1000) for _ in range(server.READS_PER_HOUR)))
+        self.assertFalse(server.allow("a", server.READS_PER_HOUR, 1000))
+        self.assertTrue(server.allow("a", server.READS_PER_HOUR, 5000))
 
     def test_serves_the_page_and_nothing_outside_web(self):
         for path, kind in (("/", "text/html"), ("/app.js", "text/javascript"), ("/app.css", "text/css")):

@@ -6,6 +6,7 @@
   "outputDirectory": "web",
   "functions": {
     "api/check.py": { "maxDuration": 30, "includeFiles": "data/*.json.gz" },
-    "api/read.py": { "maxDuration": 40, "excludeFiles": "data/**" }
+    "api/read.py": { "maxDuration": 40, "excludeFiles": "data/**" },
+    "api/receipt.py": { "maxDuration": 20, "excludeFiles": "data/**" }
   }
 }

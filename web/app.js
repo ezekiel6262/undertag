@@ -45,12 +45,12 @@ function photoOn(on){$("#shot").hidden=!on||!photoUrl;if(on&&photoUrl)$("#shot")
 
 /* ---------- views ---------- */
 let view="";
-function route(first){const v=["check","items"].includes(location.hash.slice(1))?location.hash.slice(1):"home";if(v===view)return;view=v;
-  const f=()=>{for(const id of["home","check","items"])$("#"+id).hidden=id!==v;document.body.dataset.view=v;
+function route(first){const h=location.hash.slice(1),v=["check","items"].includes(h)||/^r-[0-9a-f]{40}$/.test(h)?h:"home",page=v.startsWith("r-")?"shared":v;if(v===view)return;view=v;
+  const f=()=>{for(const id of["home","check","items","shared"])$("#"+id).hidden=id!==page;document.body.dataset.view=page;$("#receipt").open&&$("#receipt").close();
     $$("[data-nav]").forEach(a=>a.dataset.nav===v?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));scrollTo(0,0);
     if(v==="home"){G?.mount($("#homeStage"));setItem("chair",labelInfo({brand:"Babyjoy",model:"BB5656BE",made:"",serial:""}));homeTag();homeScroll()}
     if(v==="check"){G?.mount($("#appStage"));if(step==="start")start();else if(step==="answer")render()}
-    if(v==="items")items()};
+    if(v==="items")items();if(page==="shared")shared(v.slice(2))};
   first===true?f():swap(f,"punch")}
 addEventListener("hashchange",route);
 
@@ -181,7 +181,7 @@ function render(){
 const KEY="undertag.items.v1";let mem=[];
 const load=()=>{try{const v=JSON.parse(localStorage.getItem(KEY)||"[]");return Array.isArray(v)?v:mem}catch{return mem}};
 const store=l=>{mem=l;try{localStorage.setItem(KEY,JSON.stringify(l))}catch{}};
-const entry=r=>{const f=r.findings.find(x=>x.state==="match")||r.findings[0]||r.excluded[0];return{id:sid,item:{...item},confirmed:[...confirmed],dismissed:[...dismissed],verdict:r.verdict,reasons:r.verdict==="no_recall_found"?(r.excluded[0]?.reasons.slice(-1)||[]):f?.reasons||[],title:r.verdict==="no_recall_found"?"":f?.title||"",url:r.verdict==="no_recall_found"?"":f?.url||"",recalls:r.recalls,latest:r.latest,at:Date.now()}};
+const entry=r=>{const f=r.findings.find(x=>x.state==="match")||r.findings[0]||r.excluded[0];return{id:sid,item:{...item},confirmed:[...confirmed],dismissed:[...dismissed],verdict:r.verdict,reasons:r.verdict==="no_recall_found"?(r.excluded[0]?.reasons.slice(-1)||[]):f?.reasons||[],title:r.verdict==="no_recall_found"?"":f?.title||"",url:r.verdict==="no_recall_found"?"":f?.url||"",recalls:r.recalls,latest:r.latest,canShare:r.canShare,at:Date.now()}};
 function save(r){sid||=Date.now().toString(36);store([entry(r),...load().filter(x=>x.id!==sid)].slice(0,300))}
 let filter="all";
 function items(note){const all=load(),list=all.filter(x=>filter==="all"||x.verdict===filter),B=$("#itemsBody");
@@ -191,21 +191,41 @@ function items(note){const all=load(),list=all.filter(x=>filter==="all"||x.verdi
     el("p",{className:"small soft",role:"status",style:"margin-top:14px"},note||"Kept on this device only. Check them again when new recalls come out."),
     el("ul",{className:"rack"},list.map(x=>el("li",{},el("button",{className:"hang "+KIND[x.verdict],onclick(){receipt(x)}},el("div",{},el("b",{},WORD[x.verdict]),el("span",{},name(x.item))),x.was?el("small",{className:"changed"},"Was "+WORD[x.was].toLowerCase()):el("small",{},new Date(x.at).toLocaleDateString("en-US",{month:"short",day:"numeric"})))))))}
 async function recheck(){this.disabled=true;this.textContent="Checking\u2026";const l=load();let changed=0,failed=0;const keep=[item,confirmed,dismissed,sid];
-  for(const x of l)try{const r=await post("/api/check",{item:x.item,confirmed:x.confirmed,dismissed:x.dismissed});[item,confirmed,dismissed,sid]=[x.item,x.confirmed,x.dismissed,x.id];const n=entry(r);delete x.was;if(n.verdict!==x.verdict){n.was=x.verdict;changed++}Object.assign(x,n)}catch{failed++}
+  for(const x of l)try{const r=await post("/api/check",{item:x.item,confirmed:x.confirmed,dismissed:x.dismissed});[item,confirmed,dismissed,sid]=[x.item,x.confirmed,x.dismissed,x.id];const n=entry(r);delete x.was;if(n.verdict!==x.verdict){n.was=x.verdict;changed++}if(x.share){x.earlier=x.share;delete x.share}Object.assign(x,n)}catch{failed++}
   [item,confirmed,dismissed,sid]=keep;store(l);if(view==="items")items(`${changed?`${changed} ${changed===1?"answer has":"answers have"} changed.`:"No answers changed."}${failed?` ${failed} could not be checked. Try again.`:""}`)}
 
 /* ---------- receipt ---------- */
-function receipt(x){const d=$("#receipt"),when=new Date(x.at).toLocaleString("en-US",{dateStyle:"medium",timeStyle:"short"});
+const shareUrl=id=>location.origin+location.pathname+"#r-"+id;
+function slip(x,...actions){const when=new Date(x.at).toLocaleString("en-US",{month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit",...(x.share&&{timeZoneName:"short"})});
   const rows=[...Object.keys(LABELS).filter(k=>x.item[k]).map(k=>[k==="product"?"Item":LABELS[k],x.item[k]]),["Checked",when],["Recall list",`${x.recalls.toLocaleString("en-US")}, up to ${nice(x.latest)}`]];
-  const text=["Undertag check: "+WORD[x.verdict],...rows.map(r=>r.join(": ")),...(x.reasons.length?["Why: "+x.reasons.join("; ")]:[]),x.url,x.verdict==="no_recall_found"?"This does not mean the item is safe.":""].filter(Boolean).join("\n");
-  d.replaceChildren(el("div",{className:"slip"},el("h2",{},"Undertag receipt"),el("div",{className:"word "+KIND[x.verdict]},el("h2",{},WORD[x.verdict])),
+  const text=["Undertag check: "+WORD[x.verdict],...rows.map(r=>r.join(": ")),...(x.reasons.length?["Why: "+x.reasons.join("; ")]:[]),x.url,x.share?"Receipt: "+shareUrl(x.share):"",x.verdict==="no_recall_found"?"This does not mean the item is safe.":""].filter(Boolean).join("\n");
+  return el("div",{className:"slip"},el("h2",{},"Undertag receipt"),el("div",{className:"word "+KIND[x.verdict]},el("h2",{},WORD[x.verdict])),
     el("dl",{},rows.map(([k,v])=>[el("dt",{},k),el("dd",{},v)])),
     x.reasons.length?el("ul",{},x.reasons.map(t=>el("li",{},t))):null,x.url?el("a",{href:link(x.url),target:"_blank",rel:"noopener"},x.title):null,
     x.verdict==="no_recall_found"?el("p",{},"This does not mean the item is safe."):null,
-    el("button",{className:"btn",async onclick(){try{await navigator.clipboard.writeText(text);this.textContent="Copied"}catch{this.textContent="Copying is blocked here"}}},"Copy receipt"),
+    x.share?el("p",{className:"small"},"Stored on Hippius, Bittensor subnet 75. The link is this receipt's fingerprint, so any change to it would show."):null,
+    actions.map(a=>typeof a==="function"?a(text):a))}
+const copy=async(b,t)=>{try{await navigator.clipboard.writeText(t);b.textContent="Copied"}catch{b.textContent="Copying is blocked here"}};
+async function share(x,b,d){const note=d.querySelector("[role=status]");b.disabled=true;b.textContent="Saving\u2026";note.textContent="";
+  try{const{receipt:{id,at,verdict,reasons,title,url,recalls,latest}}=await post("/api/check",{item:x.item,confirmed:x.confirmed,dismissed:x.dismissed,save:true});
+    // The server checks again before it signs off, so show what it saved.
+    Object.assign(x,{share:id,at:Date.parse(at),verdict,reasons,title,url,recalls,latest});store(load().map(y=>y.id===x.id?x:y));if(view==="items")items();if(d.open)receipt(x)}
+  catch(e){b.disabled=false;b.textContent="Get a link to share";note.textContent=e.message}}
+function receipt(x){const d=$("#receipt");
+  d.replaceChildren(slip(x,
+    x.share?el("button",{className:"btn",async onclick(){const u=shareUrl(x.share);if(navigator.share&&matchMedia("(pointer:coarse)").matches)try{return await navigator.share({title:"Undertag receipt",url:u})}catch(e){if(e.name==="AbortError")return}copy(this,u)}},"Share link"):
+    x.canShare?el("button",{className:"btn",onclick(){share(x,this,d)}},"Get a link to share"):null,
+    x.canShare&&!x.share?el("p",{className:"small"},"This saves the details above online. Anyone with the link can see them, and they can't be edited."):null,
+    x.earlier&&!x.share?el("a",{className:"small",href:"#r-"+x.earlier},"Open the receipt you shared before"):null,
+    el("p",{className:"small",role:"status"}),
+    t=>el("button",{className:x.share||x.canShare?"btn alt":"btn",onclick(){copy(this,t)}},"Copy receipt"),
     el("button",{className:"btn alt",onclick(){d.close()}},"Close"),
     el("button",{className:"link",onclick(){store(load().filter(y=>y.id!==x.id));d.close();if(view==="items")items()}},"Remove from checked items")));
-  d.showModal()}
+  d.open||d.showModal()}
+async function shared(id){const box=$("#shared"),mine=()=>view==="r-"+id;box.replaceChildren(el("p",{role:"status"},"Fetching the receipt\u2026"));
+  try{const r=await fetch("/api/receipt?id="+id).catch(()=>{throw Error("No connection. Check your signal and try again.")}),j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.error||"Something went wrong. Try again.");
+    if(mine())box.replaceChildren(slip({...j,share:id},t=>el("button",{className:"btn",onclick(){copy(this,t)}},"Copy receipt"),el("a",{className:"btn alt",href:"#check"},"Check an item")))}
+  catch(e){if(mine())box.replaceChildren(el("h1",{},"Receipt not available"),el("p",{role:"status"},e.message),el("a",{className:"btn",href:"#check"},"Check an item"))}}
 $("#receipt").addEventListener("click",e=>{if(e.target===e.currentTarget)e.currentTarget.close()});
 
 $("#heroExample").onclick=()=>{step="start";location.hash="check";setTimeout(()=>playExample(EXAMPLES[0]),still.matches?50:750)};
