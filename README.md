@@ -4,7 +4,7 @@
 
 **Try it: https://undertag.vercel.app** (best on a phone)
 
-Undertag checks an item against 10,144 US consumer product recalls (CPSC, 1973 to today). When the evidence is
+Undertag checks an item against 10,152 US consumer product recalls (CPSC, 1973 to today). When the evidence is
 not enough, it asks for the detail that would settle it, usually a photo of the label underneath.
 
 > Status: the matcher, web app and photo reader work. Receipts can be shared by link. Early warnings and alerts are not built yet.
